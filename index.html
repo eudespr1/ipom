@@ -1,56 +1,78 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>IPOM por Órgão</title>
-<meta name="claude:search" content="Relatório dos indicadores IPOM, IDM e IDO por órgão e por mês, com filtro, gráficos de evolução e tabela completa. Permite carregar uma planilha Excel atualizada.">
+<meta name="claude:search" content="Relatório dos indicadores IPOM, IDM e IDO por órgão e por mês, com filtro, gráficos de evolução e tabela completa. Os dados são lidos do arquivo IPOM.xlsx publicado junto da página.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
 <style>
-:root{--bg:#f4f7fb;--s:#fff;--t:#172b4d;--m:#64748b;--l:#e5eaf2;--a:#176b87;--b:#e58b45;--c:#7866c6;--shadow:0 8px 28px rgba(26,45,75,.07);box-sizing:border-box;color-scheme:light}
+:root{
+  --bg:#f4f7fb;--surface:#fff;--surface-2:#f8fafc;--text:#172b4d;
+  --muted:#64748b;--line:#e5eaf2;--primary:#176b87;--primary-dark:#10546b;
+  --accent:#e58b45;--purple:#7866c6;--a:#176b87;--b:#e58b45;--c:#7866c6;--m:#64748b;--l:#e5eaf2;--shadow:0 8px 28px rgba(26,45,75,.07);
+  color-scheme:light;box-sizing:border-box
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--t);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 main{max-width:1440px;margin:0 auto;padding:34px clamp(16px,3vw,42px) 56px}
 h1{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.8px;margin:0;font-weight:760}
 h1:before{content:"";display:inline-block;width:9px;height:30px;border-radius:8px;background:linear-gradient(180deg,#2b91a5,#176b87);margin-right:13px;vertical-align:-5px}
-h2{font-size:15px;letter-spacing:-.15px;margin:0 0 14px;font-weight:720;color:var(--t)}
-p{color:var(--m);margin:7px 0 14px}
+h2{font-size:15px;letter-spacing:-.15px;margin:0 0 14px;font-weight:720;color:var(--text)}
+p{color:var(--muted);margin:7px 0 14px}
 #per{font-size:13px;margin:9px 0 22px 23px}
-.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:17px;background:var(--s);border:1px solid var(--l);border-radius:15px;box-shadow:var(--shadow);margin:0 0 18px}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;padding:17px;background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);margin:0 0 18px}
 .bar>button{height:40px;padding:0 17px;font-weight:650}
-label{display:flex;flex-direction:column;gap:6px;color:var(--m);font-size:11px;font-weight:700;letter-spacing:.45px;text-transform:uppercase}
-select,input,button{font:inherit;color:var(--t);background:var(--s);border:1px solid var(--l);border-radius:9px;padding:9px 12px;min-height:40px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
+label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.45px;text-transform:uppercase}
+select,input,button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px;min-height:40px;outline:none;transition:border-color .18s,box-shadow .18s,background .18s}
 select{min-width:160px;cursor:pointer}
+input[type=file]{max-width:230px;font-size:12px;padding:7px}
+select:focus,input:focus,button:focus-visible{border-color:var(--primary);box-shadow:0 0 0 3px rgba(23,107,135,.13)}
 button{cursor:pointer;font-weight:650}
 button:hover{border-color:#9bb9c5;background:#f4fafc}
-button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff;box-shadow:0 4px 10px rgba(23,107,135,.18)}
-select:focus,input:focus,button:focus-visible{border-color:var(--a);box-shadow:0 0 0 3px rgba(23,107,135,.13)}
+button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 4px 10px rgba(23,107,135,.18)}
 #msg{min-height:0;font-size:12px;margin:0 0 12px}
-.box{background:var(--s);border:1px solid var(--l);border-radius:15px;padding:20px;margin:0 0 16px;box-shadow:var(--shadow);min-width:0}
-#out>.box:first-child{border-top:3px solid var(--a)}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:20px;margin:0 0 16px;box-shadow:var(--shadow);min-width:0}
+#out>.box:first-child{border-top:3px solid var(--primary)}
 .k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:15px 0 18px}
 .k>div{background:linear-gradient(145deg,#f7fbfd,#f1f6fa);border:1px solid #e7eef3;border-radius:12px;padding:15px 17px;min-width:0}
-.k span{display:block;color:var(--m);font-size:11px;font-weight:750;letter-spacing:.55px;text-transform:uppercase}
-.k b{display:block;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-1px;color:var(--a);margin-top:5px;font-variant-numeric:tabular-nums}
+.k span{display:block;color:var(--muted);font-size:11px;font-weight:750;letter-spacing:.55px;text-transform:uppercase}
+.k b{display:block;font-size:clamp(25px,3vw,34px);line-height:1.2;letter-spacing:-1px;color:var(--primary);margin-top:5px;font-variant-numeric:tabular-nums}
 #out>.box:first-child>p{line-height:1.8;font-size:13px}
-#out strong{color:var(--t);font-weight:700}
+#out strong{color:var(--text);font-weight:700}
 .g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
 .g .box{margin:0;min-width:0}
 .g .box:first-child{grid-column:1/-1}
-svg{display:block;width:100%;height:auto;overflow:visible;fill:var(--m);font-size:11px}
+svg{display:block;width:100%;height:auto;overflow:visible;fill:var(--muted);font-size:11px}
 .lg{display:flex;flex-wrap:wrap;gap:7px 18px;margin:-5px 0 10px}
 .lg span{font-size:11px;font-weight:650;margin:0}
 .sc{overflow:auto;max-height:70vh;padding:0}
 .sc table{margin:0}
 table{border-collapse:separate;border-spacing:0;width:100%;white-space:nowrap;font-size:12px}
-th,td{padding:11px 13px;border-bottom:1px solid var(--l);text-align:right}
+th,td{padding:11px 13px;border-bottom:1px solid var(--line);text-align:right}
 td:first-child,th:first-child,td.x,th.x{text-align:left}
 th{position:sticky;top:0;background:#f4f7fb;color:#53657b;font-size:10px;letter-spacing:.5px;text-transform:uppercase;font-weight:750;z-index:1}
-tr:nth-child(even){background:#fbfcfe}
-tr:hover td{background:#f0f7fa}
+tbody tr:nth-child(even),table tr:nth-child(even){background:#fbfcfe}
+table tr:hover td{background:#f0f7fa}
 td{font-variant-numeric:tabular-nums;color:#34445b}
-td:first-child{font-weight:700;color:var(--t)}
+td:first-child{font-weight:700;color:var(--text)}
 #out>h2{margin:24px 2px 12px}
-@media(max-width:760px){main{padding:23px 14px 36px}.bar{align-items:stretch;gap:9px;padding:13px}.bar>button{flex:1}label{flex:1 1 145px}label input,label select{width:100%;max-width:none}.g{grid-template-columns:1fr}.g .box:first-child{grid-column:auto}.k{gap:8px}.k>div{padding:12px}.k b{font-size:25px}.box{padding:15px;border-radius:12px}}
+#out>.g+h2{margin-top:28px}
+@media(max-width:760px){
+ main{padding:23px 14px 36px}
+ .bar{align-items:stretch;gap:9px;padding:13px}
+ .bar>button{flex:1}
+ label{flex:1 1 145px}
+ label input, label select{width:100%;max-width:none}
+ .g{grid-template-columns:1fr}
+ .g .box:first-child{grid-column:auto}
+ .k{gap:8px}
+ .k>div{padding:12px}
+ .k b{font-size:25px}
+ .box{padding:15px;border-radius:12px}
+ .sc{padding:0}
+}
 @media(max-width:430px){.k{grid-template-columns:1fr}.k>div{display:flex;align-items:center;justify-content:space-between}.k b{margin:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style></head><body><main>
+</style>
+</head><body><main>
 <div style="font-size:10px;font-weight:800;letter-spacing:1.5px;color:#176b87;margin:0 0 8px 23px">PAINEL DE MONITORAMENTO</div><h1>IPOM por Órgão</h1><p id="per"></p>
 <div class="bar"><button id="v1">Relatório</button><button id="v2">Tabela completa</button>
 <label>Órgão <select id="org"></select></label><label>Mês <select id="mes"></select></label></div>
